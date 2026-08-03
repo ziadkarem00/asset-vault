@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useStore } from '@/context/StoreContext';
-import { LayoutGrid, List, ArrowUpDown, X, Check } from 'lucide-react';
+import { LayoutGrid, List, ArrowUpDown, X, Sparkles, RotateCcw } from 'lucide-react';
 
 export function ProductHeader() {
   const {
@@ -22,8 +22,12 @@ export function ProductHeader() {
     setPriceRange,
     freeOnly,
     setFreeOnly,
+    featuredOnly,
+    setFeaturedOnly,
     minRating,
     setMinRating,
+    resetAllFilters,
+    activeFilterCount,
   } = useStore();
 
   return (
@@ -93,28 +97,34 @@ export function ProductHeader() {
       </div>
 
       {/* Active Filter Chips Bar */}
-      {(selectedCategory !== 'All' ||
-        selectedTags.length > 0 ||
-        searchQuery ||
-        freeOnly ||
-        priceRange[1] < 200 ||
-        minRating > 0) && (
+      {activeFilterCount > 0 && (
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-          <span className="text-zinc-500 font-mono text-[11px]">Active:</span>
+          <span className="text-zinc-400 font-mono text-[11px] flex items-center gap-1 font-bold">
+            Active Filters ({activeFilterCount}):
+          </span>
 
           {searchQuery && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 text-zinc-200 border border-zinc-700 font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 text-zinc-200 border border-zinc-700 font-mono shadow-sm">
               Search: "{searchQuery}"
-              <button onClick={() => setSearchQuery('')} className="hover:text-rose-400">
+              <button onClick={() => setSearchQuery('')} className="hover:text-rose-400 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </span>
           )}
 
           {selectedCategory !== 'All' && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono shadow-sm">
               Cat: {selectedCategory}
-              <button onClick={() => setSelectedCategory('All')} className="hover:text-rose-400">
+              <button onClick={() => setSelectedCategory('All')} className="hover:text-rose-400 transition-colors">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+
+          {featuredOnly && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30 font-mono shadow-sm">
+              <Sparkles className="w-3 h-3 text-amber-400" /> Featured Only
+              <button onClick={() => setFeaturedOnly(false)} className="hover:text-rose-400 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </span>
@@ -123,41 +133,48 @@ export function ProductHeader() {
           {selectedTags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-300 border border-purple-500/30 font-mono"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-300 border border-purple-500/30 font-mono shadow-sm"
             >
               #{tag}
-              <button onClick={() => toggleTag(tag)} className="hover:text-rose-400">
+              <button onClick={() => toggleTag(tag)} className="hover:text-rose-400 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </span>
           ))}
 
           {freeOnly && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 text-violet-300 border border-violet-500/30 font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 text-violet-300 border border-violet-500/30 font-mono shadow-sm">
               Free Only
-              <button onClick={() => setFreeOnly(false)} className="hover:text-rose-400">
+              <button onClick={() => setFreeOnly(false)} className="hover:text-rose-400 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </span>
           )}
 
           {priceRange[1] < 200 && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 text-zinc-300 border border-zinc-700 font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 text-zinc-300 border border-zinc-700 font-mono shadow-sm">
               Max: ${priceRange[1]}
-              <button onClick={() => setPriceRange([0, 200])} className="hover:text-rose-400">
+              <button onClick={() => setPriceRange([0, 200])} className="hover:text-rose-400 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </span>
           )}
 
           {minRating > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30 font-mono">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30 font-mono shadow-sm">
               ★ {minRating}+
-              <button onClick={() => setMinRating(0)} className="hover:text-rose-400">
+              <button onClick={() => setMinRating(0)} className="hover:text-rose-400 transition-colors">
                 <X className="w-3 h-3" />
               </button>
             </span>
           )}
+
+          <button
+            onClick={resetAllFilters}
+            className="ml-auto text-[11px] font-mono text-zinc-500 hover:text-rose-400 transition-colors flex items-center gap-1"
+          >
+            <RotateCcw className="w-3 h-3" /> Clear All
+          </button>
         </div>
       )}
     </div>

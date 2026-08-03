@@ -11,7 +11,7 @@ export interface CartItem {
 export interface ToastMessage {
   id: string;
   message: string;
-  type?: 'success' | 'info' | 'warning';
+  type?: 'success' | 'info' | 'warning' | 'error';
 }
 
 interface StoreContextType {
@@ -54,6 +54,8 @@ interface StoreContextType {
   setPriceRange: (range: [number, number]) => void;
   freeOnly: boolean;
   setFreeOnly: (freeOnly: boolean) => void;
+  featuredOnly: boolean;
+  setFeaturedOnly: (featuredOnly: boolean) => void;
   minRating: number;
   setMinRating: (rating: number) => void;
   sortBy: string;
@@ -80,7 +82,7 @@ interface StoreContextType {
 
   // Toast
   toast: ToastMessage | null;
-  showToast: (message: string, type?: 'success' | 'info' | 'warning') => void;
+  showToast: (message: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
@@ -115,6 +117,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200]);
   const [freeOnly, setFreeOnly] = useState(false);
+  const [featuredOnly, setFeaturedOnly] = useState(false);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState<string>('featured');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -126,7 +129,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Toast State
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'info' | 'warning' = 'success') => {
+  const showToast = (
+    message: string,
+    type: 'success' | 'info' | 'warning' | 'error' = 'success'
+  ) => {
     const id = Math.random().toString(36).substring(2, 9);
     setToast({ id, message, type });
     setTimeout(() => {
@@ -197,6 +203,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSelectedTags([]);
     setPriceRange([0, 200]);
     setFreeOnly(false);
+    setFeaturedOnly(false);
     setMinRating(0);
     setSortBy('featured');
   };
@@ -209,9 +216,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (selectedTags.length > 0) count += selectedTags.length;
     if (priceRange[0] > 0 || priceRange[1] < 200) count++;
     if (freeOnly) count++;
+    if (featuredOnly) count++;
     if (minRating > 0) count++;
     return count;
-  }, [searchQuery, selectedCategory, selectedTags, priceRange, freeOnly, minRating]);
+  }, [searchQuery, selectedCategory, selectedTags, priceRange, freeOnly, featuredOnly, minRating]);
 
   // Coupon application
   const applyCoupon = (code: string) => {
@@ -262,7 +270,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
 
-        // Tag multi-select filter (Asset must have ALL selected tags or ANY? Let's do ANY for smoother discovery)
+        // Tag multi-select filter
         if (selectedTags.length > 0) {
           const hasMatchingTag = selectedTags.some((tag) => asset.tags.includes(tag));
           if (!hasMatchingTag) return false;
@@ -270,6 +278,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
         // Free only filter
         if (freeOnly && asset.price !== 0) {
+          return false;
+        }
+
+        // Featured only filter
+        if (featuredOnly && !asset.featured) {
           return false;
         }
 
@@ -294,7 +307,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // Default 'featured'
         return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
       });
-  }, [assets, searchQuery, selectedCategory, selectedTags, priceRange, freeOnly, minRating, sortBy]);
+  }, [assets, searchQuery, selectedCategory, selectedTags, priceRange, freeOnly, featuredOnly, minRating, sortBy]);
 
   return (
     <StoreContext.Provider
@@ -329,6 +342,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setPriceRange,
         freeOnly,
         setFreeOnly,
+        featuredOnly,
+        setFeaturedOnly,
         minRating,
         setMinRating,
         sortBy,

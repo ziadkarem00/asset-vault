@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { DigitalAsset } from '@/data/assets';
 import { useStore } from '@/context/StoreContext';
+import { downloadAsset } from '@/utils/download';
 import {
   Heart,
   Eye,
@@ -13,6 +14,8 @@ import {
   Image as ImageIcon,
   Sparkles,
   Download,
+  Terminal,
+  Copy,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
@@ -29,10 +32,33 @@ export function ProductCard({ asset }: ProductCardProps) {
     toggleWishlist,
     setQuickPreviewAsset,
     viewMode,
+    showToast,
   } = useStore();
+
+  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const isFavorite = wishlist.includes(asset.id);
   const isInCart = cart.some((item) => item.asset.id === asset.id);
+  const installCmd = asset.installCommand || `npx asset-vault add ${asset.id}`;
+
+  const handleCopyInstall = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(installCmd);
+    setCopiedCmd(true);
+    showToast(`Copied install command: "${installCmd}"`, 'success');
+    setTimeout(() => setCopiedCmd(false), 2000);
+  };
+
+  const handleDirectDownload = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDownloading(true);
+    const targetUrl = asset.downloadUrl || asset.image;
+    const fileName = `${asset.title.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+    showToast(`Downloading "${asset.title}" (${asset.fileSize})... 🚀`, 'success');
+    await downloadAsset(targetUrl, fileName);
+    setTimeout(() => setDownloading(false), 1500);
+  };
 
   if (viewMode === 'list') {
     return (
@@ -89,16 +115,25 @@ export function ProductCard({ asset }: ProductCardProps) {
 
           <p className="text-xs text-zinc-400 line-clamp-2">{asset.description}</p>
 
-          {/* Tags */}
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {asset.tags.slice(0, 4).map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded bg-zinc-900 text-[10px] font-mono text-zinc-400 border border-zinc-800"
-              >
-                #{tag}
-              </span>
-            ))}
+          {/* CLI Install Button Bar */}
+          <div className="pt-1">
+            <button
+              onClick={handleCopyInstall}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono flex items-center gap-2 border transition-all ${
+                copiedCmd
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : 'bg-zinc-950/90 text-zinc-300 hover:text-white border-zinc-800 hover:border-zinc-700'
+              }`}
+              title="Click to copy CLI install command"
+            >
+              <Terminal className="w-3 h-3 text-emerald-400 shrink-0" />
+              <span className="truncate max-w-[240px] sm:max-w-xs">{installCmd}</span>
+              {copiedCmd ? (
+                <Check className="w-3 h-3 text-emerald-400 shrink-0 ml-auto" />
+              ) : (
+                <Copy className="w-3 h-3 text-zinc-500 shrink-0 ml-auto" />
+              )}
+            </button>
           </div>
 
           {/* Author & Stats */}
@@ -112,6 +147,11 @@ export function ProductCard({ asset }: ProductCardProps) {
               <span className="text-zinc-300 font-medium text-[11px]">
                 {asset.author.name}
               </span>
+              {asset.author.badge && (
+                <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-mono text-[9px] border border-emerald-500/30 font-semibold hidden sm:inline">
+                  {asset.author.badge}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-1 text-amber-400 font-mono text-[11px]">
               <Star className="w-3.5 h-3.5 fill-amber-400" />
@@ -139,25 +179,36 @@ export function ProductCard({ asset }: ProductCardProps) {
             )}
           </div>
 
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => addToCart(asset)}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-              isInCart
-                ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/40'
-                : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-md shadow-emerald-500/10'
-            }`}
-          >
-            {isInCart ? (
-              <>
-                <Check className="w-3.5 h-3.5" /> In Cart
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="w-3.5 h-3.5" /> Add
-              </>
-            )}
-          </motion.button>
+          {asset.price === 0 ? (
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              onClick={handleDirectDownload}
+              className="px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-violet-500/20 border border-violet-400/30 cursor-pointer transition-all"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{downloading ? 'Downloading...' : 'Instant Download ⚡'}</span>
+            </motion.button>
+          ) : (
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              onClick={() => addToCart(asset)}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                isInCart
+                  ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/40'
+                  : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-md shadow-emerald-500/10'
+              }`}
+            >
+              {isInCart ? (
+                <>
+                  <Check className="w-3.5 h-3.5" /> In Cart
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-3.5 h-3.5" /> Add
+                </>
+              )}
+            </motion.button>
+          )}
         </div>
       </motion.div>
     );
@@ -228,17 +279,22 @@ export function ProductCard({ asset }: ProductCardProps) {
         <div className="space-y-2">
           {/* Author info */}
           <div className="flex items-center justify-between text-xs text-zinc-400">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
               <img
                 src={asset.author.avatar}
                 alt={asset.author.name}
-                className="w-4 h-4 rounded-full object-cover"
+                className="w-4 h-4 rounded-full object-cover shrink-0"
               />
-              <span className="text-zinc-300 font-medium text-[11px]">
+              <span className="text-zinc-300 font-medium text-[11px] truncate">
                 {asset.author.name}
               </span>
+              {asset.author.badge && (
+                <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-mono text-[9px] border border-emerald-500/30 font-semibold shrink-0">
+                  {asset.author.badge}
+                </span>
+              )}
             </div>
-            <div className="flex items-center gap-1 text-amber-400 font-mono text-[11px]">
+            <div className="flex items-center gap-1 text-amber-400 font-mono text-[11px] shrink-0">
               <Star className="w-3 h-3 fill-amber-400" />
               <span>{asset.rating}</span>
             </div>
@@ -257,16 +313,27 @@ export function ProductCard({ asset }: ProductCardProps) {
             {asset.description}
           </p>
 
-          {/* Tags */}
-          <div className="flex flex-wrap gap-1 pt-1">
-            {asset.tags.slice(0, 3).map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded bg-zinc-950 text-[10px] font-mono text-zinc-500 border border-zinc-800/80"
-              >
-                #{tag}
-              </span>
-            ))}
+          {/* CLI Install Copy Command Chip */}
+          <div className="pt-1">
+            <button
+              onClick={handleCopyInstall}
+              className={`w-full px-2.5 py-1.5 rounded-xl text-[10px] font-mono flex items-center justify-between border transition-all ${
+                copiedCmd
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm shadow-emerald-500/20'
+                  : 'bg-zinc-950/80 text-zinc-400 hover:text-zinc-200 border-zinc-800 hover:border-zinc-700'
+              }`}
+              title="Copy CLI install command"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Terminal className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span className="truncate">{installCmd}</span>
+              </div>
+              {copiedCmd ? (
+                <Check className="w-3 h-3 text-emerald-400 shrink-0 ml-1" />
+              ) : (
+                <Copy className="w-3 h-3 text-zinc-500 shrink-0 ml-1" />
+              )}
+            </button>
           </div>
         </div>
 
@@ -285,25 +352,36 @@ export function ProductCard({ asset }: ProductCardProps) {
             )}
           </div>
 
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => addToCart(asset)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              isInCart
-                ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/40'
-                : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/10'
-            }`}
-          >
-            {isInCart ? (
-              <>
-                <Check className="w-3.5 h-3.5" /> Added
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="w-3.5 h-3.5" /> Add to Cart
-              </>
-            )}
-          </motion.button>
+          {asset.price === 0 ? (
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              onClick={handleDirectDownload}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-violet-500/20 border border-violet-400/30 cursor-pointer transition-all"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{downloading ? 'Downloading...' : 'Instant Download ⚡'}</span>
+            </motion.button>
+          ) : (
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              onClick={() => addToCart(asset)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                isInCart
+                  ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/40'
+                  : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/10'
+              }`}
+            >
+              {isInCart ? (
+                <>
+                  <Check className="w-3.5 h-3.5" /> Added
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-3.5 h-3.5" /> Add to Cart
+                </>
+              )}
+            </motion.button>
+          )}
         </div>
       </div>
     </motion.div>

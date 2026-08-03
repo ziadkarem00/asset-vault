@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useStore } from '@/context/StoreContext';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export function Toast() {
@@ -17,10 +17,18 @@ export function Toast() {
           initial={{ opacity: 0, y: 20, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.9 }}
-          className="pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-zinc-900/95 border border-zinc-800 text-white shadow-2xl backdrop-blur-xl max-w-sm"
+          className={`pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border text-white shadow-2xl backdrop-blur-xl max-w-sm ${
+            toast.type === 'error'
+              ? 'bg-rose-950/90 border-rose-800/80 shadow-rose-900/20'
+              : toast.type === 'warning'
+              ? 'bg-amber-950/90 border-amber-800/80 shadow-amber-900/20'
+              : 'bg-zinc-900/95 border-zinc-800 shadow-2xl'
+          }`}
         >
-          {toast.type === 'warning' ? (
-            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+          {toast.type === 'error' ? (
+            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+          ) : toast.type === 'warning' ? (
+            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
           ) : toast.type === 'info' ? (
             <Info className="w-5 h-5 text-indigo-400 shrink-0" />
           ) : (

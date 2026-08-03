@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   title: 'ASSET // VAULT - Digital Asset Marketplace',
   description:
     'Curated digital assets for creators & engineers: React UI Kits, Next.js Boilerplates, Fonts, 3D Icon Packs & WebGL Shaders.',
+  icons: {
+    icon: '/icon.png',
+    shortcut: '/icon.png',
+    apple: '/icon.png',
+  },
 };
 
 export default function RootLayout({

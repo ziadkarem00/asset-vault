@@ -7,6 +7,14 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        protocol: "https",
+        hostname: "th.wallhaven.cc",
+      },
+      {
+        protocol: "https",
+        hostname: "w.wallhaven.cc",
+      },
     ],
   },
 };

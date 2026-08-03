@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   Search,
+  Sparkles,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -28,6 +29,8 @@ export function Sidebar() {
     setPriceRange,
     freeOnly,
     setFreeOnly,
+    featuredOnly,
+    setFeaturedOnly,
     minRating,
     setMinRating,
     resetAllFilters,
@@ -168,9 +171,23 @@ export function Sidebar() {
               exit={{ height: 0, opacity: 0 }}
               className="space-y-4 pt-1 overflow-hidden"
             >
+              {/* Featured items toggle */}
+              <label className="flex items-center justify-between p-2 rounded-lg bg-zinc-950/60 border border-amber-500/20 cursor-pointer">
+                <span className="text-xs text-amber-300 font-medium flex items-center gap-1.5 font-mono">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400/30" />
+                  Featured Assets
+                </span>
+                <input
+                  type="checkbox"
+                  checked={featuredOnly}
+                  onChange={(e) => setFeaturedOnly(e.target.checked)}
+                  className="w-4 h-4 accent-amber-500 rounded bg-zinc-900 border-zinc-700 cursor-pointer"
+                />
+              </label>
+
               {/* Free items toggle */}
               <label className="flex items-center justify-between p-2 rounded-lg bg-zinc-950/60 border border-zinc-800 cursor-pointer">
-                <span className="text-xs text-zinc-300 font-medium flex items-center gap-1.5">
+                <span className="text-xs text-zinc-300 font-medium flex items-center gap-1.5 font-mono">
                   <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
                   Free Assets Only
                 </span>
@@ -178,7 +195,7 @@ export function Sidebar() {
                   type="checkbox"
                   checked={freeOnly}
                   onChange={(e) => setFreeOnly(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-500 rounded bg-zinc-900 border-zinc-700"
+                  className="w-4 h-4 accent-emerald-500 rounded bg-zinc-900 border-zinc-700 cursor-pointer"
                 />
               </label>
 

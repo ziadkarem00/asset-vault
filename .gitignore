@@ -32,7 +32,9 @@ Thumbs.db
 
 # Environment & Secret files
 .env
+.env*
 .env*.local
+.env.local
 
 # Debug logs
 *.log

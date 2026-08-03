@@ -5,6 +5,7 @@ import { HeroSection } from '@/components/HeroSection';
 import { Sidebar } from '@/components/Sidebar';
 import { ProductHeader } from '@/components/ProductHeader';
 import { ProductCard } from '@/components/ProductCard';
+import { LaunchPromoModal } from '@/components/LaunchPromoModal';
 import { useStore } from '@/context/StoreContext';
 import { SearchX, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,6 +15,9 @@ export default function MarketplacePage() {
 
   return (
     <div className="min-h-screen bg-zinc-950">
+      {/* Opening Launch Promo Popup Modal */}
+      <LaunchPromoModal />
+
       {/* Hero Banner Section */}
       <HeroSection />
 

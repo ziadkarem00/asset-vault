@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useStore } from '@/context/StoreContext';
+import { downloadAsset } from '@/utils/download';
 import {
   X,
   Code2,
@@ -14,7 +15,7 @@ import {
   ShieldCheck,
   FileCode,
   Sparkles,
-  ExternalLink,
+  Terminal,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -24,11 +25,15 @@ export function QuickPreviewModal() {
 
   const [activeTab, setActiveTab] = useState<'preview' | 'code' | 'specs'>('preview');
   const [copied, setCopied] = useState(false);
+  const [copiedInstallCmd, setCopiedInstallCmd] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
 
   if (!quickPreviewAsset) return null;
 
   const isInCart = cart.some((item) => item.asset.id === quickPreviewAsset.id);
+  const installCmd =
+    quickPreviewAsset.installCommand || `npx asset-vault add ${quickPreviewAsset.id}`;
 
   const displaySnippet =
     quickPreviewAsset.codeSnippet ||
@@ -50,6 +55,22 @@ export default function InfrastructureComponent() {
     setCopied(true);
     showToast('Code snippet copied to clipboard!', 'success');
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyInstallCmd = () => {
+    navigator.clipboard.writeText(installCmd);
+    setCopiedInstallCmd(true);
+    showToast(`Copied install command: "${installCmd}"`, 'success');
+    setTimeout(() => setCopiedInstallCmd(false), 2000);
+  };
+
+  const handleDirectDownload = async () => {
+    setDownloading(true);
+    const targetUrl = quickPreviewAsset.downloadUrl || quickPreviewAsset.image;
+    const fileName = `${quickPreviewAsset.title.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+    showToast(`Downloading "${quickPreviewAsset.title}" (${quickPreviewAsset.fileSize})... 🚀`, 'success');
+    await downloadAsset(targetUrl, fileName);
+    setTimeout(() => setDownloading(false), 1500);
   };
 
   return (
@@ -88,6 +109,38 @@ export default function InfrastructureComponent() {
             >
               <X className="w-5 h-5" />
             </button>
+          </div>
+
+          {/* CLI Copy Command Top Banner Bar */}
+          <div className="px-6 py-2.5 bg-zinc-950/90 border-b border-zinc-800/80 flex items-center justify-between gap-4 text-xs font-mono">
+            <div className="flex items-center gap-2 text-zinc-300 min-w-0">
+              <Terminal className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="text-zinc-500 hidden sm:inline">CLI Install:</span>
+              <code className="text-emerald-300 font-bold truncate bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                {installCmd}
+              </code>
+            </div>
+            <motion.button
+              whileTap={{ scale: 0.95 }}
+              onClick={handleCopyInstallCmd}
+              className={`px-3 py-1 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 shrink-0 transition-all ${
+                copiedInstallCmd
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
+                  : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700'
+              }`}
+            >
+              {copiedInstallCmd ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-emerald-400">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5 text-zinc-400" />
+                  <span>Copy CLI</span>
+                </>
+              )}
+            </motion.button>
           </div>
 
           {/* Tab Navigation */}
@@ -137,7 +190,7 @@ export default function InfrastructureComponent() {
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {activeTab === 'preview' ? (
               /* Visual Gallery Preview Mode */
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="space-y-3">
                   <div className="relative w-full h-80 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800">
                     <img
@@ -169,12 +222,46 @@ export default function InfrastructureComponent() {
                   )}
                 </div>
 
-                {/* Short Overview below preview */}
+                {/* Short Overview */}
                 <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-2">
                   <h4 className="text-xs font-mono font-bold text-zinc-400">OVERVIEW</h4>
                   <p className="text-sm text-zinc-300 leading-relaxed">
                     {quickPreviewAsset.longDescription}
                   </p>
+                </div>
+
+                {/* Interactive Rating Breakdown Distribution Bar Graph */}
+                <div className="p-5 rounded-2xl bg-zinc-950/60 border border-zinc-800 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-mono font-bold text-white flex items-center gap-2">
+                      <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                      RATING & REVIEWS BREAKDOWN
+                    </h4>
+                    <span className="text-xs font-mono text-emerald-400 font-bold">
+                      {quickPreviewAsset.rating} out of 5.0 ({quickPreviewAsset.reviewsCount} reviews)
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1 font-mono text-xs">
+                    {[
+                      { stars: 5, pct: 88, count: Math.round(quickPreviewAsset.reviewsCount * 0.88) },
+                      { stars: 4, pct: 9, count: Math.round(quickPreviewAsset.reviewsCount * 0.09) },
+                      { stars: 3, pct: 2, count: Math.round(quickPreviewAsset.reviewsCount * 0.02) },
+                      { stars: 2, pct: 1, count: Math.round(quickPreviewAsset.reviewsCount * 0.01) },
+                      { stars: 1, pct: 0, count: 0 },
+                    ].map((row) => (
+                      <div key={row.stars} className="flex items-center gap-3">
+                        <span className="w-12 text-zinc-400 text-right">{row.stars} ★</span>
+                        <div className="flex-1 h-2 rounded-full bg-zinc-900 overflow-hidden border border-zinc-800">
+                          <div
+                            className="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full"
+                            style={{ width: `${row.pct}%` }}
+                          />
+                        </div>
+                        <span className="w-12 text-zinc-500 text-right text-[11px]">{row.pct}%</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : activeTab === 'code' ? (
@@ -191,7 +278,6 @@ export default function InfrastructureComponent() {
                       </span>
                     </div>
 
-                    {/* Slick Copy Code Button with 2-second checkmark state */}
                     <motion.button
                       whileTap={{ scale: 0.95 }}
                       onClick={handleCopyCode}
@@ -222,7 +308,9 @@ export default function InfrastructureComponent() {
 
                 <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/80 text-xs text-zinc-400 flex items-center justify-between font-mono">
                   <span>Usage: Production ready TypeScript / React component</span>
-                  <span className="text-emerald-400 font-bold">100% Verified</span>
+                  <span className="text-emerald-400 font-bold flex items-center gap-1">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" /> 100% Verified
+                  </span>
                 </div>
               </div>
             ) : (
@@ -307,27 +395,38 @@ export default function InfrastructureComponent() {
                 )}
               </div>
 
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  addToCart(quickPreviewAsset);
-                }}
-                className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${
-                  isInCart
-                    ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/40'
-                    : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20'
-                }`}
-              >
-                {isInCart ? (
-                  <>
-                    <Check className="w-4 h-4" /> Added to Cart
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-4 h-4" /> Add to Cart
-                  </>
-                )}
-              </motion.button>
+              {quickPreviewAsset.price === 0 ? (
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleDirectDownload}
+                  className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-violet-500/20 border border-violet-400/30 cursor-pointer transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{downloading ? 'Downloading...' : 'Instant Free Download ⚡'}</span>
+                </motion.button>
+              ) : (
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => {
+                    addToCart(quickPreviewAsset);
+                  }}
+                  className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${
+                    isInCart
+                      ? 'bg-zinc-800 text-emerald-400 border border-emerald-500/40'
+                      : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20'
+                  }`}
+                >
+                  {isInCart ? (
+                    <>
+                      <Check className="w-4 h-4" /> Added to Cart
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag className="w-4 h-4" /> Add to Cart
+                    </>
+                  )}
+                </motion.button>
+              )}
             </div>
           </div>
 
