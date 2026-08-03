@@ -108,7 +108,7 @@ This project was engineered using **Vibe Coding** principles—leveraging AI-ass
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+   Open (https://asset-vault-taupe.vercel.app/) in your browser.
 
 4. **Build for Production**:
    ```bash
